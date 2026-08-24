@@ -1,0 +1,213 @@
+#!/bin/sh
+set -u
+BASE="${HOME}/.local/share/siteblock"
+STATUS="$BASE/status"
+SPOOL="$BASE/requests"
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+
+
+PAC="$BASE/siteblock.pac"
+
+enable_browser_block() {
+  if [ -f "$PAC" ]; then
+    defaults write com.google.Chrome ProxyMode -string pac_script
+    defaults write com.google.Chrome ProxyPacUrl -string "file://$PAC"
+  fi
+  defaults write com.google.Chrome DnsOverHttpsMode -string off
+  defaults write com.google.Chrome BuiltInDnsClientEnabled -bool false
+  defaults write com.google.Chrome URLBlocklist -array \
+    youtube.com "*.youtube.com" youtu.be "*.youtu.be" \
+    youtube-nocookie.com "*.youtube-nocookie.com" youtubekids.com "*.youtubekids.com" \
+    googlevideo.com "*.googlevideo.com" ytimg.com "*.ytimg.com" \
+    youtubei.googleapis.com youtube.googleapis.com youtubeembeddedplayer.googleapis.com \
+    x.com "*.x.com" twitter.com "*.twitter.com" t.co "*.t.co" \
+    twimg.com "*.twimg.com" twttr.com "*.twttr.com" \
+    pscp.tv "*.pscp.tv" periscope.tv "*.periscope.tv" \
+    instagram.com "*.instagram.com" cdninstagram.com "*.cdninstagram.com"
+}
+
+disable_browser_block() {
+  defaults delete com.google.Chrome ProxyMode >/dev/null 2>&1 || true
+  defaults delete com.google.Chrome ProxyPacUrl >/dev/null 2>&1 || true
+  defaults delete com.google.Chrome DnsOverHttpsMode >/dev/null 2>&1 || true
+  defaults delete com.google.Chrome BuiltInDnsClientEnabled >/dev/null 2>&1 || true
+  defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
+}
+
+get_status() {
+  awk -F= -v k="$1" '$1==k { sub(/^[^=]*=/, ""); print; exit }' "$STATUS" 2>/dev/null
+}
+
+boot_id() {
+  sysctl -n kern.boottime 2>/dev/null | awk -F'[ ,=]+' '{ for (i=1; i<=NF; i++) if ($i == "sec") { print $(i+1); exit } }'
+}
+
+
+fmt_left() {
+  s=$1
+  h=$((s / 3600)); m=$(((s % 3600) / 60)); r=$((s % 60))
+  if [ "$h" -gt 0 ]; then
+    printf '%dh %dm %ds' "$h" "$m" "$r"
+  elif [ "$m" -gt 0 ]; then
+    printf '%dm %ds' "$m" "$r"
+  else
+    printf '%ds' "$r"
+  fi
+}
+
+
+daily_note() {
+  used=$(get_status DAILY_USED)
+  h=$(TZ=America/Los_Angeles date +%H)
+  if [ "$h" -lt 9 ]; then
+    period=$(TZ=America/Los_Angeles date -v-1d +%Y-%m-%d)
+    reset='today 9:00 AM PT'
+  else
+    period=$(TZ=America/Los_Angeles date +%Y-%m-%d)
+    reset='tomorrow 9:00 AM PT'
+  fi
+  if [ "$used" = "$period" ]; then
+    echo "daily unlock used; next $reset"
+  else
+    echo 'daily unlock available'
+  fi
+}
+
+is_int() {
+  case "$1" in
+    ''|*[!0-9]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+show_status() {
+  if [ ! -r "$STATUS" ]; then
+    echo 'SiteBlock is not installed or its daemon has not published status.' >&2
+    return 1
+  fi
+  mode=$(get_status MODE)
+  now=$(date +%s)
+  unlock=$(get_status UNLOCK_AT)
+  end=$(get_status WINDOW_END)
+  case "$mode" in
+    ON)
+      echo "ON ($(daily_note))"
+      ;;
+    OFF)
+      until=$(get_status OFF_UNTIL)
+      if is_int "$until" && [ "$until" -gt 0 ]; then
+        left=$((until - now))
+        if [ "$left" -lt 0 ]; then left=0; fi
+        echo "OFF ($(fmt_left "$left") left of 30 min unlock; $(daily_note))"
+      else
+        echo "OFF (0s left of 30 min unlock; $(daily_note))"
+      fi
+      ;;
+    CONFIRMING)
+      echo 'CONFIRMING (run siteblock off; no time limit on the phrase)'
+      ;;
+    PENDING)
+      if is_int "$unlock" && is_int "$end"; then
+        if [ "$now" -lt "$unlock" ]; then
+          echo "WAITING ($(fmt_left $((unlock - now))) left)"
+        elif [ "$now" -lt "$end" ]; then
+          echo "UNLOCK WINDOW ($(fmt_left $((end - now))) left to run siteblock off)"
+        else
+          echo 'ON'
+        fi
+      else
+        echo 'ON'
+      fi
+      ;;
+    *)
+      echo 'UNKNOWN'
+      ;;
+  esac
+}
+
+submit() {
+  cmd=$1
+  phrase=${2-}
+  boot=$(boot_id)
+  if [ -z "$boot" ]; then
+    echo 'Cannot determine boot identity.' >&2
+    exit 1
+  fi
+  rid="$(date +%s).$$.$(awk 'BEGIN{srand(); printf "%06d", rand()*1000000}')"
+  tmp="$SPOOL/.request.$rid.tmp"
+  dest="$SPOOL/request.$rid"
+  umask 077
+  if ! printf 'COMMAND=%s\nBOOT=%s\nID=%s\nPHRASE=%s\n' "$cmd" "$boot" "$rid" "$phrase" > "$tmp"; then
+    echo 'Cannot write request spool. Is SiteBlock installed?' >&2
+    exit 1
+  fi
+  if ! mv "$tmp" "$dest"; then
+    rm -f "$tmp"
+    echo 'Cannot submit request.' >&2
+    exit 1
+  fi
+  i=0
+  while [ "$i" -lt 12 ]; do
+    if [ "$(get_status LAST_ID)" = "$rid" ]; then
+      echo "$(get_status LAST_RESULT)"
+      return 0
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  echo 'Request submitted; daemon response is delayed.'
+}
+
+usage() {
+  echo 'Usage: siteblock {on|request-off|off|status}' >&2
+  exit 2
+}
+
+[ "$#" -eq 1 ] || usage
+
+case "$1" in
+  status)
+    show_status
+    ;;
+  on)
+    enable_browser_block
+    submit on
+    show_status
+    ;;
+  request-off)
+    submit request-off
+    if [ "$(get_status MODE)" = PENDING ]; then
+      echo "Confirmation phrase: $(get_status PHRASE)"
+      show_status
+    fi
+    ;;
+  off)
+    current=$(show_status) || exit 1
+    mode=$(get_status MODE)
+    case "$current" in
+      'UNLOCK WINDOW ('*)
+        submit off-begin >/dev/null
+        ;;
+      'CONFIRMING ('*)
+        ;;
+      *)
+        echo "siteblock off is only accepted during the unlock window. Current status: $current" >&2
+        exit 1
+        ;;
+    esac
+    phrase=$(get_status PHRASE)
+    echo "Retype this confirmation phrase exactly:"
+    echo "$phrase"
+    printf '> '
+    IFS= read -r answer || exit 1
+    submit off "$answer"
+    if [ "$(get_status MODE)" = OFF ]; then
+      disable_browser_block
+    fi
+    show_status
+    ;;
+  *)
+    usage
+    ;;
+esac
