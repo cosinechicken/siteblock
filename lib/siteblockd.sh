@@ -98,31 +98,22 @@ ensure_pac_server() {
   fi
   (cd "$BASE/www" && /usr/bin/python3 -m http.server "$PAC_PORT" --bind 127.0.0.1) >/dev/null 2>&1 &
 }
-apply_url_blocklist() {
-  defaults write com.google.Chrome URLBlocklist -array \
-    youtube.com "*.youtube.com" youtu.be "*.youtu.be" \
-    youtube-nocookie.com "*.youtube-nocookie.com" youtubekids.com "*.youtubekids.com" \
-    googlevideo.com "*.googlevideo.com" ytimg.com "*.ytimg.com" \
-    youtubei.googleapis.com youtube.googleapis.com youtubeembeddedplayer.googleapis.com \
-    x.com "*.x.com" twitter.com "*.twitter.com" t.co "*.t.co" \
-    twimg.com "*.twimg.com" twttr.com "*.twttr.com" \
-    pscp.tv "*.pscp.tv" periscope.tv "*.periscope.tv" \
-    instagram.com "*.instagram.com" cdninstagram.com "*.cdninstagram.com"
-}
-enable_browser_block() {
-  ensure_pac_server
-  defaults write com.google.Chrome DnsOverHttpsMode -string off
-  defaults write com.google.Chrome BuiltInDnsClientEnabled -bool false
-  defaults write com.google.Chrome ProxyMode -string pac_script
-  defaults write com.google.Chrome ProxyPacUrl -string "http://127.0.0.1:${PAC_PORT}/siteblock.pac"
-  apply_url_blocklist
-}
-disable_browser_block() {
+clear_chrome_policies() {
   defaults delete com.google.Chrome ProxyMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome ProxyPacUrl >/dev/null 2>&1 || true
+  defaults delete com.google.Chrome ProxySettings >/dev/null 2>&1 || true
   defaults delete com.google.Chrome DnsOverHttpsMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome BuiltInDnsClientEnabled >/dev/null 2>&1 || true
   defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
+}
+enable_browser_block() {
+  # Blocking is the Chrome extension. This process only publishes MODE=.
+  ensure_pac_server
+  clear_chrome_policies
+}
+disable_browser_block() {
+  ensure_pac_server
+  clear_chrome_policies
 }
 reblock() {
   reset_on
