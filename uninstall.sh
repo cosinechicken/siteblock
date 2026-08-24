@@ -16,4 +16,4 @@ defaults delete com.google.Chrome DnsOverHttpsMode >/dev/null 2>&1 || true
 defaults delete com.google.Chrome BuiltInDnsClientEnabled >/dev/null 2>&1 || true
 defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
 
-echo "Uninstalled. Restart Chrome to drop the URL blocklist."
+echo "Uninstalled. Restart Chrome, and remove the siteblock extension in chrome://extensions."

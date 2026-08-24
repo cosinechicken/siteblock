@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "siteblock",
+  "version": "1.0.0",
+  "description": "Blocks YouTube, X, and Instagram when siteblock is ON. Ignores Chrome enterprise URLBlocklist.",
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestWithHostAccess",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:18472/*",
+    "*://youtube.com/*",
+    "*://*.youtube.com/*",
+    "*://youtu.be/*",
+    "*://*.youtu.be/*",
+    "*://youtube-nocookie.com/*",
+    "*://*.youtube-nocookie.com/*",
+    "*://youtubekids.com/*",
+    "*://*.youtubekids.com/*",
+    "*://googlevideo.com/*",
+    "*://*.googlevideo.com/*",
+    "*://ytimg.com/*",
+    "*://*.ytimg.com/*",
+    "*://youtubei.googleapis.com/*",
+    "*://youtube.googleapis.com/*",
+    "*://youtubeembeddedplayer.googleapis.com/*",
+    "*://x.com/*",
+    "*://*.x.com/*",
+    "*://twitter.com/*",
+    "*://*.twitter.com/*",
+    "*://t.co/*",
+    "*://*.t.co/*",
+    "*://twimg.com/*",
+    "*://*.twimg.com/*",
+    "*://twttr.com/*",
+    "*://*.twttr.com/*",
+    "*://pscp.tv/*",
+    "*://*.pscp.tv/*",
+    "*://periscope.tv/*",
+    "*://*.periscope.tv/*",
+    "*://instagram.com/*",
+    "*://*.instagram.com/*",
+    "*://cdninstagram.com/*",
+    "*://*.cdninstagram.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}

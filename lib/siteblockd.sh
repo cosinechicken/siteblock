@@ -49,6 +49,13 @@ write_state() {
   chmod 600 "$t"
   mv -f "$t" "$STATE"
 }
+publish_mode() {
+  mkdir -p "$BASE/www"
+  t="$BASE/www/mode.tmp.$$"
+  printf 'MODE=%s\n' "$MODE" > "$t"
+  chmod 644 "$t"
+  mv -f "$t" "$BASE/www/mode"
+}
 write_public() {
   t="$PUBLIC.tmp.$$"
   {
@@ -65,6 +72,7 @@ write_public() {
   } > "$t"
   chmod 644 "$t"
   mv -f "$t" "$PUBLIC"
+  publish_mode
 }
 load_state() {
   MODE=$(getv MODE); BOOT=$(getv BOOT); UNLOCK_AT=$(getv UNLOCK_AT)

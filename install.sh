@@ -14,10 +14,11 @@ AGENT_DIR="$HOME_DIR/Library/LaunchAgents"
 LABEL=com.siteblock.agent
 UID_NUM=$(id -u)
 
-mkdir -p "$BASE/requests" "$BIN_DIR" "$AGENT_DIR"
+mkdir -p "$BASE/requests" "$BASE/extension" "$BIN_DIR" "$AGENT_DIR"
 cp "$HERE/lib/siteblockd.sh" "$BASE/siteblockd.sh"
 cp "$HERE/share/siteblock.pac" "$BASE/siteblock.pac"
 cp "$HERE/bin/siteblock" "$BIN_DIR/siteblock"
+cp "$HERE/extension/manifest.json" "$HERE/extension/background.js" "$BASE/extension/"
 chmod 700 "$BASE/siteblockd.sh"
 chmod 644 "$BASE/siteblock.pac"
 chmod 755 "$BIN_DIR/siteblock"
@@ -59,4 +60,8 @@ fi
 echo
 echo "Installed. Blocking YouTube, X, and Instagram in Chrome."
 echo "  siteblock status"
-echo "Restart Chrome once if those sites still load."
+echo
+echo "If Chrome is managed (chrome://policy Source=Cloud), load the extension once:"
+echo "  1. chrome://extensions"
+echo "  2. Developer mode on"
+echo "  3. Load unpacked → $BASE/extension"
