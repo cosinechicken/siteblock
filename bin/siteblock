@@ -14,7 +14,15 @@ enable_browser_block() {
   defaults write com.google.Chrome BuiltInDnsClientEnabled -bool false
   defaults write com.google.Chrome ProxyMode -string pac_script
   defaults write com.google.Chrome ProxyPacUrl -string "http://127.0.0.1:18472/siteblock.pac"
-  defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
+  defaults write com.google.Chrome URLBlocklist -array \
+    youtube.com "*.youtube.com" youtu.be "*.youtu.be" \
+    youtube-nocookie.com "*.youtube-nocookie.com" youtubekids.com "*.youtubekids.com" \
+    googlevideo.com "*.googlevideo.com" ytimg.com "*.ytimg.com" \
+    youtubei.googleapis.com youtube.googleapis.com youtubeembeddedplayer.googleapis.com \
+    x.com "*.x.com" twitter.com "*.twitter.com" t.co "*.t.co" \
+    twimg.com "*.twimg.com" twttr.com "*.twttr.com" \
+    pscp.tv "*.pscp.tv" periscope.tv "*.periscope.tv" \
+    instagram.com "*.instagram.com" cdninstagram.com "*.cdninstagram.com"
 }
 
 disable_browser_block() {
@@ -22,6 +30,7 @@ disable_browser_block() {
   defaults delete com.google.Chrome ProxyPacUrl >/dev/null 2>&1 || true
   defaults delete com.google.Chrome DnsOverHttpsMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome BuiltInDnsClientEnabled >/dev/null 2>&1 || true
+  defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
 }
 
 get_status() {

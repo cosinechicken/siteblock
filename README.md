@@ -37,4 +37,4 @@ siteblock on            # block again immediately
 
 ## How it works
 
-A LaunchAgent serves a PAC file at `http://127.0.0.1:18472/siteblock.pac` and points Chrome at it. That avoids fighting other software for `URLBlocklist`. State lives in `~/.local/share/siteblock`. No sudo.
+A LaunchAgent writes Chrome's `URLBlocklist` and also serves a PAC file at `http://127.0.0.1:18472/siteblock.pac`. The list is the main block; the PAC is the fallback when another product already owns `URLBlocklist`. State lives in `~/.local/share/siteblock`. No sudo.

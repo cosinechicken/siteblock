@@ -43,7 +43,11 @@ cat > "$AGENT_DIR/$LABEL.plist" <<EOF
 </dict></plist>
 EOF
 
-launchctl bootout "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || true
+# Drop the older per-machine agent if it is still loaded.
+for old in com.brandonchen.siteblock.user "$LABEL"; do
+  launchctl bootout "gui/$UID_NUM/$old" >/dev/null 2>&1 || true
+done
+rm -f "$AGENT_DIR/com.brandonchen.siteblock.user.plist"
 launchctl bootstrap "gui/$UID_NUM" "$AGENT_DIR/$LABEL.plist"
 launchctl kickstart -k "gui/$UID_NUM/$LABEL"
 
