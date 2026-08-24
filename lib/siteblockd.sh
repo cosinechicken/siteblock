@@ -79,22 +79,30 @@ load_state() {
 reset_on() {
   MODE=ON; BOOT="$CURRENT_BOOT"; UNLOCK_AT=0; WINDOW_END=0; OFF_UNTIL=0; PHRASE=''; REQUEST_ID=''
 }
+PAC_PORT=18472
+ensure_pac_server() {
+  mkdir -p "$BASE/www"
+  if [ -f "$BASE/siteblock.pac" ]; then
+    cp -f "$BASE/siteblock.pac" "$BASE/www/siteblock.pac"
+  fi
+  if lsof -nP -iTCP:"$PAC_PORT" -sTCP:LISTEN 2>/dev/null | grep -q python; then
+    return 0
+  fi
+  (cd "$BASE/www" && /usr/bin/python3 -m http.server "$PAC_PORT" --bind 127.0.0.1) >/dev/null 2>&1 &
+}
 enable_browser_block() {
-  pac="$HOME/.local/share/siteblock/siteblock.pac"
+  ensure_pac_server
   defaults write com.google.Chrome DnsOverHttpsMode -string off
   defaults write com.google.Chrome BuiltInDnsClientEnabled -bool false
-  if [ -f "$pac" ]; then
-    defaults write com.google.Chrome ProxyMode -string pac_script
-    defaults write com.google.Chrome ProxyPacUrl -string "file://$pac"
-  fi
-  defaults write com.google.Chrome URLBlocklist -array     youtube.com "*.youtube.com" youtu.be "*.youtu.be"     youtube-nocookie.com "*.youtube-nocookie.com" youtubekids.com "*.youtubekids.com"     googlevideo.com "*.googlevideo.com" ytimg.com "*.ytimg.com"     youtubei.googleapis.com youtube.googleapis.com youtubeembeddedplayer.googleapis.com     x.com "*.x.com" twitter.com "*.twitter.com" t.co "*.t.co"     twimg.com "*.twimg.com" twttr.com "*.twttr.com"     pscp.tv "*.pscp.tv" periscope.tv "*.periscope.tv"     instagram.com "*.instagram.com" cdninstagram.com "*.cdninstagram.com"
+  defaults write com.google.Chrome ProxyMode -string pac_script
+  defaults write com.google.Chrome ProxyPacUrl -string "http://127.0.0.1:${PAC_PORT}/siteblock.pac"
+  defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
 }
 disable_browser_block() {
   defaults delete com.google.Chrome ProxyMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome ProxyPacUrl >/dev/null 2>&1 || true
   defaults delete com.google.Chrome DnsOverHttpsMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome BuiltInDnsClientEnabled >/dev/null 2>&1 || true
-  defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
 }
 reblock() {
   reset_on
@@ -166,6 +174,7 @@ process_request() {
 }
 
 mkdir -p "$BASE" "$SPOOL"
+ensure_pac_server
 CLIENT_USER=$(id -un)
 CURRENT_BOOT=$(boot_id)
 [ -n "$CURRENT_BOOT" ] || exit 1
