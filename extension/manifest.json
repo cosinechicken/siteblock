@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "siteblock",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Blocks YouTube, X, and Instagram when siteblock is ON. Ignores Chrome enterprise URLBlocklist.",
   "permissions": [
     "declarativeNetRequest",
@@ -46,5 +46,6 @@
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv2NDCO9f5j8/u2Yw6h+MPetayyx/0FNFH1Ag11fbYKXP7Svarj2ZMfiAgNFnH8DMUE4R/bnmv2sn8DQQroYlh3R6r3kNJKE1r7gPueSdjD+uDPNR9CnXVEnS4YbOGjRF7hLblUyvLvTRcLy3HoDOMoNFvHbzdptPCGeC0Jph227+5CoQ8gdMtnBuOc0CvpRmbOa9Y26J4VM2AmJCH3i6h3KkpkVyFrfJocLpd1EOebG1KKDBkfWQA+b56B04IWboaTI+FwlJ2t5Y/Y2Ysgfykuei7Vcuuxi/f79jF6tI5y4T2UxQHL/KdDBHtrECQ5K5QkRfe6/NtxYjUucQiVGOxQIDAQAB"
 }

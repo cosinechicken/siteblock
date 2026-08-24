@@ -93,10 +93,27 @@ ensure_pac_server() {
   if [ -f "$BASE/siteblock.pac" ]; then
     cp -f "$BASE/siteblock.pac" "$BASE/www/siteblock.pac"
   fi
+  if [ -f "$BASE/siteblock.crx" ]; then
+    cp -f "$BASE/siteblock.crx" "$BASE/www/siteblock.crx"
+  fi
+  if [ -f "$BASE/updates.xml" ]; then
+    cp -f "$BASE/updates.xml" "$BASE/www/updates.xml"
+  fi
   if lsof -nP -iTCP:"$PAC_PORT" -sTCP:LISTEN 2>/dev/null | grep -q python; then
     return 0
   fi
   (cd "$BASE/www" && /usr/bin/python3 -m http.server "$PAC_PORT" --bind 127.0.0.1) >/dev/null 2>&1 &
+}
+apply_url_blocklist() {
+  defaults write com.google.Chrome DnsOverHttpsMode -string off
+  defaults write com.google.Chrome BuiltInDnsClientEnabled -bool false
+  defaults write com.google.Chrome URLBlocklist -array \
+    youtube.com youtu.be youtube-nocookie.com youtubekids.com \
+    googlevideo.com ytimg.com \
+    youtubei.googleapis.com youtube.googleapis.com youtubeembeddedplayer.googleapis.com \
+    x.com twitter.com t.co twimg.com twttr.com \
+    pscp.tv periscope.tv \
+    instagram.com cdninstagram.com
 }
 clear_chrome_policies() {
   defaults delete com.google.Chrome ProxyMode >/dev/null 2>&1 || true
@@ -107,12 +124,9 @@ clear_chrome_policies() {
   defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
 }
 enable_browser_block() {
-  # Blocking is the Chrome extension. This process only publishes MODE=.
-  ensure_pac_server
-  clear_chrome_policies
+  apply_url_blocklist
 }
 disable_browser_block() {
-  ensure_pac_server
   clear_chrome_policies
 }
 reblock() {

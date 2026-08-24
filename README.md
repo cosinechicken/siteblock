@@ -18,7 +18,6 @@ cd siteblock
 
 Restart Chrome once. Then `siteblock status` should say `ON`.
 
-If `chrome://policy` shows `URLBlocklist` Source = Cloud, Chrome will ignore our list. Load the unpacked extension once: `chrome://extensions` → Developer mode → Load unpacked → `~/.local/share/siteblock/extension`.
 
 ## Use
 
@@ -39,4 +38,4 @@ siteblock on            # block again immediately
 
 ## How it works
 
-A LaunchAgent writes Chrome's `URLBlocklist` when it can, serves a PAC at `http://127.0.0.1:18472/siteblock.pac`, and publishes ON/OFF at `http://127.0.0.1:18472/mode`. On a managed Chrome profile, load the unpacked extension so blocking does not depend on Cloud policy. State lives in `~/.local/share/siteblock`. No sudo.
+A LaunchAgent writes Chrome's `URLBlocklist`. State lives in `~/.local/share/siteblock`. No sudo for daily use.

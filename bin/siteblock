@@ -10,16 +10,24 @@ export PATH
 PAC="$BASE/siteblock.pac"
 
 enable_browser_block() {
+  defaults write com.google.Chrome DnsOverHttpsMode -string off
+  defaults write com.google.Chrome BuiltInDnsClientEnabled -bool false
+  defaults write com.google.Chrome URLBlocklist -array \
+    youtube.com youtu.be youtube-nocookie.com youtubekids.com \
+    googlevideo.com ytimg.com \
+    youtubei.googleapis.com youtube.googleapis.com youtubeembeddedplayer.googleapis.com \
+    x.com twitter.com t.co twimg.com twttr.com \
+    pscp.tv periscope.tv \
+    instagram.com cdninstagram.com
+}
+
+disable_browser_block() {
   defaults delete com.google.Chrome ProxyMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome ProxyPacUrl >/dev/null 2>&1 || true
   defaults delete com.google.Chrome ProxySettings >/dev/null 2>&1 || true
   defaults delete com.google.Chrome DnsOverHttpsMode >/dev/null 2>&1 || true
   defaults delete com.google.Chrome BuiltInDnsClientEnabled >/dev/null 2>&1 || true
   defaults delete com.google.Chrome URLBlocklist >/dev/null 2>&1 || true
-}
-
-disable_browser_block() {
-  enable_browser_block
 }
 
 get_status() {
