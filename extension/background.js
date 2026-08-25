@@ -3,18 +3,23 @@ const HOSTS = [
   "youtu.be",
   "youtube-nocookie.com",
   "youtubekids.com",
+  "youtubeeducation.com",
   "googlevideo.com",
   "ytimg.com",
+  "yt3.ggpht.com",
   "youtubei.googleapis.com",
   "youtube.googleapis.com",
   "youtubeembeddedplayer.googleapis.com",
+  "youtube-ui.l.google.com",
   "x.com",
   "twitter.com",
+  "twitter.co",
   "t.co",
   "twimg.com",
   "twttr.com",
   "pscp.tv",
   "periscope.tv",
+  "ads-twitter.com",
   "instagram.com",
   "cdninstagram.com"
 ];
@@ -22,21 +27,27 @@ const HOSTS = [
 const RESOURCE_TYPES = [
   "main_frame",
   "sub_frame",
-  "xmlhttprequest",
-  "media",
+  "stylesheet",
   "script",
   "image",
+  "font",
+  "object",
+  "xmlhttprequest",
+  "ping",
+  "media",
   "websocket",
   "other"
 ];
 
 function blockRules() {
-  return HOSTS.map((host, i) => ({
-    id: i + 1,
-    priority: 1,
-    action: { type: "block" },
-    condition: { urlFilter: `||${host}^`, resourceTypes: RESOURCE_TYPES }
-  }));
+  return [
+    {
+      id: 100,
+      priority: 1,
+      action: { type: "block" },
+      condition: { requestDomains: HOSTS, resourceTypes: RESOURCE_TYPES }
+    }
+  ];
 }
 
 let inflight = null;

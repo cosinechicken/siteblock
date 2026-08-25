@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "siteblock",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Blocks YouTube, X, and Instagram when siteblock is ON. Ignores Chrome enterprise URLBlocklist.",
   "permissions": [
     "declarativeNetRequest",
@@ -42,7 +42,16 @@
     "*://instagram.com/*",
     "*://*.instagram.com/*",
     "*://cdninstagram.com/*",
-    "*://*.cdninstagram.com/*"
+    "*://*.cdninstagram.com/*",
+    "*://youtubeeducation.com/*",
+    "*://*.youtubeeducation.com/*",
+    "*://yt3.ggpht.com/*",
+    "*://*.yt3.ggpht.com/*",
+    "*://youtube-ui.l.google.com/*",
+    "*://twitter.co/*",
+    "*://*.twitter.co/*",
+    "*://ads-twitter.com/*",
+    "*://*.ads-twitter.com/*"
   ],
   "background": {
     "service_worker": "background.js"
