@@ -39,20 +39,54 @@ const RESOURCE_TYPES = [
   "other"
 ];
 
+const BLOCKED_PAGE = "blocked.html";
+
+function hostBlocked(hostname) {
+  const h = (hostname || "").toLowerCase();
+  if (!h) return false;
+  return HOSTS.some((d) => h === d || h.endsWith("." + d));
+}
+
+function urlBlocked(url) {
+  try {
+    return hostBlocked(new URL(url).hostname);
+  } catch (e) {
+    return false;
+  }
+}
+
 function blockRules() {
-  return [
-    {
-      id: 100,
-      priority: 1,
-      action: { type: "block" },
-      condition: { requestDomains: HOSTS, resourceTypes: RESOURCE_TYPES }
-    }
-  ];
+  const requestDomains = {
+    id: 100,
+    priority: 1,
+    action: { type: "block" },
+    condition: { requestDomains: HOSTS, resourceTypes: RESOURCE_TYPES }
+  };
+  const redirects = [
+    { id: 201, urlFilter: "*://youtube.com/*" },
+    { id: 202, urlFilter: "*://*.youtube.com/*" },
+    { id: 203, urlFilter: "*://youtu.be/*" },
+    { id: 204, urlFilter: "*://*.youtu.be/*" },
+    { id: 205, urlFilter: "*://x.com/*" },
+    { id: 206, urlFilter: "*://*.x.com/*" },
+    { id: 207, urlFilter: "*://twitter.com/*" },
+    { id: 208, urlFilter: "*://*.twitter.com/*" },
+    { id: 209, urlFilter: "*://instagram.com/*" },
+    { id: 210, urlFilter: "*://*.instagram.com/*" }
+  ].map((r) => ({
+    id: r.id,
+    priority: 2,
+    action: { type: "redirect", redirect: { extensionPath: `/${BLOCKED_PAGE}` } },
+    condition: { urlFilter: r.urlFilter, resourceTypes: ["main_frame", "sub_frame"] }
+  }));
+  return [requestDomains, ...redirects];
 }
 
 let inflight = null;
+let blockingOn = true;
 
 async function setBlocking(on) {
+  blockingOn = on;
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing.map((r) => r.id);
   if (removeRuleIds.length) {
@@ -61,6 +95,11 @@ async function setBlocking(on) {
   if (on) {
     await chrome.declarativeNetRequest.updateDynamicRules({ addRules: blockRules() });
   }
+}
+
+function bounceTab(tabId, url) {
+  if (!blockingOn || !urlBlocked(url)) return;
+  chrome.tabs.update(tabId, { url: chrome.runtime.getURL(BLOCKED_PAGE) }).catch(() => {});
 }
 
 async function sync() {
@@ -86,6 +125,14 @@ function start() {
   chrome.alarms.create("siteblock-sync", { periodInMinutes: 0.5 });
   sync();
 }
+
+chrome.webNavigation.onBeforeNavigate.addListener((details) => {
+  if (details.frameId !== 0) return;
+  bounceTab(details.tabId, details.url);
+});
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.url) bounceTab(tabId, changeInfo.url);
+});
 
 chrome.runtime.onInstalled.addListener(start);
 chrome.runtime.onStartup.addListener(start);

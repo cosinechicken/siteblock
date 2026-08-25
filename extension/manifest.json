@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "siteblock",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Blocks YouTube, X, and Instagram when siteblock is ON. Ignores Chrome enterprise URLBlocklist.",
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess",
-    "alarms"
+    "alarms",
+    "webNavigation",
+    "tabs"
   ],
   "host_permissions": [
     "http://127.0.0.1:18472/*",
